@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 
 import 'package:http/http.dart' as http;
 
+//Classe do Model
 class Pokemon {
   final int id;
   final String nome;
+
   Pokemon({required this.id, required this.nome});
 
   String get linkImagem =>
@@ -36,7 +38,6 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     buscaPokemonsApi();
   }
@@ -55,13 +56,14 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
       if (resposta.statusCode != 200) {
         throw Exception('Erro ao carregar ${resposta.statusCode}');
       }
+
       final dados = jsonDecode(resposta.body);
       final lista = dados['results'] as List;
 
       listaDePokemons.clear();
 
       for (int i = 0; i < lista.length; i++) {
-        listaDePokemons.add(Pokemon(id: 1 + 1, nome: lista[i]['name']));
+        listaDePokemons.add(Pokemon(id: i + 1, nome: lista[i]['name']));
       }
 
       sortearNovaRodada();
@@ -76,6 +78,7 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
 
   void sortearNovaRodada() {
     final sorteados = <Pokemon>[];
+
     while (sorteados.length < 4) {
       final pokemon =
           listaDePokemons[sorteador.nextInt(listaDePokemons.length)];
@@ -83,13 +86,14 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
         sorteados.add(pokemon);
       }
     }
+
     pokemonCorreto = sorteados[0];
     sorteados.shuffle();
     opcoesDeResposta = sorteados;
     pokemonEscolhido = null;
   }
 
-  void veificarResposta(Pokemon pokemon) {
+  void verificarResposta(Pokemon pokemon) {
     if (pokemonEscolhido != null) return;
 
     setState(() {
@@ -105,7 +109,7 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
     });
   }
 
-  Color? corDobotao(Pokemon pokemon) {
+  Color? corDoBotao(Pokemon pokemon) {
     if (pokemonEscolhido == null) return null;
     if (pokemon == pokemonCorreto) return Colors.green;
     if (pokemon == pokemonEscolhido) return Colors.red;
@@ -114,6 +118,8 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool acertou = pokemonEscolhido == pokemonCorreto;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -149,10 +155,10 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    "Ponto: 0  Recorde: 0",
+                  Text(
+                    "Ponto: $pontos    Recorde: $recorde",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 20,
                       color: Colors.purple,
@@ -179,50 +185,45 @@ class _TelaJogoPageState extends State<TelaJogoPage> {
                   const SizedBox(
                     height: 15,
                   ),
-                  FilledButton(
-                    onPressed: () {},
-                    child: const Text('Bulbasaur'),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  FilledButton(
-                    onPressed: () {},
-                    child: const Text('Charmander'),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  FilledButton(
-                    onPressed: () {},
-                    child: const Text('Pikachu'),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  FilledButton(
-                    onPressed: () {},
-                    child: const Text('Squirtle'),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  const Text(
-                    'Acertou!',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                      color: Colors.green,
+
+                  for (final pokemon in opcoesDeResposta) ...[
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: corDoBotao(pokemon),
+                      ),
+                      onPressed: () => verificarResposta(pokemon),
+                      child: Text(pokemon.nome),
                     ),
-                  ),
-                  const SizedBox(
-                    height: 10,
-                  ),
-                  OutlinedButton(
-                    onPressed: () {},
-                    child: const Text('Próximo'),
-                  ),
+                    const SizedBox(
+                      height: 10,
+                    ),
+                  ],
+
+                  if (pokemonEscolhido != null) ...[
+                    Text(
+                      acertou
+                          ? 'Acertou!'
+                          : 'Errou! Era ${pokemonCorreto!.nome}',
+
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 30,
+                        color: acertou ? Colors.green : Colors.red,
+                      ),
+                    ),
+                    const SizedBox(
+                      height: 10,
+                    ),
+                    OutlinedButton(
+                      onPressed: () {
+                        setState(() {
+                          sortearNovaRodada();
+                        });
+                      },
+                      child: const Text('Próximo'),
+                    ),
+                  ],
                 ],
               ),
       ),
